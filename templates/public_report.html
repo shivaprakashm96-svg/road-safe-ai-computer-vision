@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report Road Damage | RoadSafe AI</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: linear-gradient(135deg, #e8f5ef, #f2f7f5); color: #14251f; min-height: 100vh; padding: 20px; display: flex; justify-content: center; }
+  .card { background: #fff; border-radius: 20px; padding: 28px; max-width: 460px; width: 100%; box-shadow: 0 10px 30px rgba(14,124,91,.14); }
+  .logo { color: #0e7c5b; font-weight: 800; font-size: 17px; margin-bottom: 4px; }
+  h1 { font-size: 21px; margin-bottom: 4px; }
+  .sub { color: #6b7f77; font-size: 13px; margin-bottom: 18px; }
+  label { display: block; font-size: 13px; font-weight: 700; color: #33544a; margin: 12px 0 6px; }
+  select, textarea { width: 100%; border: 1.5px solid #cde5db; border-radius: 10px; padding: 11px; font-size: 14px; background: #fbfdfc; color: #14251f; }
+  .upload { border: 2px dashed #7cc4a8; border-radius: 12px; padding: 22px; text-align: center; color: #0e7c5b; font-size: 13.5px; cursor: pointer; background: #f3faf7; }
+  .upload input { display: none; }
+  button { width: 100%; margin-top: 18px; background: linear-gradient(135deg, #0e7c5b, #12b886); color: #fff; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .err { background: #ffe3e3; color: #c92a2a; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; margin-top: 12px; }
+  .done { background: #d3f9d8; color: #2b8a3e; border-radius: 12px; padding: 16px; margin-top: 12px; font-size: 14px; line-height: 1.8; }
+  .note { font-size: 12px; color: #6b7f77; margin-top: 14px; text-align: center; }
+  a { color: #0e7c5b; font-weight: 700; text-decoration: none; }
+  #prev { max-width: 100%; max-height: 200px; border-radius: 10px; margin-top: 10px; display: none; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">🛣️ ROADSAFE AI</div>
+    <h1>Report Road Damage</h1>
+    <div class="sub">Citizen reporting · Coimbatore zone · AI will analyze your photo and assign it to the repair team</div>
+
+    {% if done %}
+    <div class="done">
+      ✅ <b>Report submitted as inspection #{{ iid }}</b><br>
+      Area: <b>{{ area }}</b> · Result: <b>{{ severity }}</b> (score {{ score }}%)<br>
+      <a href="{{ report_url }}" style="display:inline-block;margin-top:8px">Track this report online →</a><br>
+      <small>You'll get SMS / WhatsApp / email updates on your report if you provided contact details.</small>
+    </div>
+    {% elif reopened_ok %}
+    <div class="done">
+      🔁 <b>Report #{{ iid }} has been reopened!</b><br>
+      Your local repair crew has been re-notified and will re-queue the fix.<br>
+      <a href="/track/{{ iid }}">Track your report again →</a>
+    </div>
+    <script>if (window.confetti) setTimeout(confetti, 300);</script>
+    {% elif feedback_ok %}
+    <div class="done">
+      ✅ <b>Thank you!</b> Your feedback for report #{{ iid }} has been recorded.<br>
+      <a href="/track/{{ iid }}">Back to your report →</a>
+    </div>
+    {% elif feedback_error %}
+    <div class="err">{{ feedback_error }}</div>
+    {% else %}
+    <form method="post" action="/report/submit" enctype="multipart/form-data">
+      <label>Area / Street</label>
+      <select name="area" required>
+        <option value="Gandhipuram">Gandhipuram</option>
+        <option value="RS Puram">RS Puram</option>
+        <option value="Avinashi Road">Avinashi Road</option>
+        <option value="Sathy Road">Sathy Road</option>
+        <option value="Peelamedu">Peelamedu</option>
+        <option value="Singanallur">Singanallur</option>
+        <option value="Sulur">Sulur</option>
+        <option value="Kuniyamuthur">Kuniyamuthur</option>
+        <option value="Race Course">Race Course</option>
+        <option value="Ukkadam">Ukkadam</option>
+        <option value="Vadavalli">Vadavalli</option>
+        <option value="Saravanampatti">Saravanampatti</option>
+        <option value="Ganapathy">Ganapathy</option>
+        <option value="Thudiyalur">Thudiyalur</option>
+        <option value="DB Road">DB Road</option>
+      </select>
+      <label>Photo of the damage</label>
+      <div class="upload" onclick="document.getElementById('img').click()">
+        <input type="file" id="img" name="image" accept="image/*" required onchange="const f=this.files[0]; if(f){const u=URL.createObjectURL(f); document.getElementById('prev').src=u; document.getElementById('prev').style.display='block';}">
+        📷 Click to take / upload a photo
+        <img id="prev" alt="preview">
+      </div>
+      <label>Notes (optional)</label>
+      <textarea name="notes" rows="2" placeholder="e.g. Big pothole near bus stop, cars swerving"></textarea>
+      <label>Your email (optional - get notified when this is repaired)</label>
+      <input type="email" name="email" placeholder="you@example.com" style="width:100%;border:1.5px solid #cde5db;border-radius:10px;padding:11px;font-size:14px;background:#fbfdfc;color:#14251f;box-sizing:border-box">
+      <label>Your phone (optional - SMS when repaired)</label>
+      <input type="tel" name="phone" placeholder="+91 98765 43210" style="width:100%;border:1.5px solid #cde5db;border-radius:10px;padding:11px;font-size:14px;background:#fbfdfc;color:#14251f;box-sizing:border-box">
+      <button type="submit">🚨 Submit Report</button>
+      <a id="wa-report" href="#" target="_blank" rel="noopener"
+         style="display:block;text-align:center;margin-top:10px;background:#25d366;color:#fff;border-radius:12px;padding:13px;font-size:15px;font-weight:800;text-decoration:none">
+        📲 Or report this damage via WhatsApp
+      </a>
+      <script>
+        (function () {
+          var sel = document.querySelector('select[name="area"]');
+          var notes = document.querySelector('textarea[name="notes"]');
+          var link = document.getElementById('wa-report');
+          function update() {
+            var text = "RoadSafe AI: I want to report road damage at " + (sel ? sel.value : "") +
+              ". " + (notes && notes.value ? notes.value : "") + " (Photo will follow)";
+            link.href = "https://wa.me/919043608737?text=" + encodeURIComponent(text.trim());
+          }
+          if (sel) sel.addEventListener('change', update);
+          if (notes) notes.addEventListener('input', update);
+          update();
+        })();
+      </script>
+    </form>
+    {% endif %}
+    {% if error %}<div class="err">⚠️ {{ error }}</div>{% endif %}
+    <p class="note"><a href="/">← Back to RoadSafe AI</a> · <a href="/public/stats">Public road data</a> · <a href="/privacy">Privacy</a> · No login needed</p>
+  </div>
+</body>
+</html>

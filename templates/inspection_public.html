@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta property="og:title" content="Inspection #{{ row.id }} - {{ row.damage_type.title() }} ({{ row.severity }}) in {{ row.area }}">
+<meta property="og:description" content="{{ og_desc }}">
+<meta property="og:type" content="article">
+<meta property="og:url" content="{{ request.url }}">
+{% if og_img %}<meta property="og:image" content="{{ og_img }}">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="480">{% endif %}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Inspection #{{ row.id }} - RoadSafe AI">
+<meta name="twitter:description" content="{{ og_desc }}">
+<meta name="twitter:image" content="{{ og_img }}">
+<title>Inspection #{{ row.id }} - RoadSafe AI</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: #f2f7f5; color: #14251f; padding: 14px; padding-bottom: 40px; }
+  .bar { background: linear-gradient(135deg, #0e7c5b, #12b886); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
+  .bar .ic { width: 44px; height: 44px; background: rgba(255,255,255,.2); border-radius: 12px; display: grid; place-items: center; font-size: 22px; }
+  .bar small { opacity: .85; display: block; }
+  .card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(14,124,91,.08); }
+  .k { font-size: 12px; color: #6b7f77; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 8px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .it { background: #eef7f3; border-radius: 10px; padding: 10px; font-size: 13px; }
+  .it b { display: block; font-size: 15px; }
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; }
+  .safe { background: #d3f9d8; color: #2b8a3e; } .moderate { background: #fff3bf; color: #e67700; }
+  .severe { background: #ffd8a8; color: #d9480f; } .critical { background: #ffc9c9; color: #c92a2a; }
+  .open { background: #d0ebff; color: #1971c2; } .repaired { background: #d3f9d8; color: #2b8a3e; } .progress { background: #fff3bf; color: #e67700; }
+  .ba { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .side { border: 1px solid #dde9e4; border-radius: 12px; overflow: hidden; }
+  .side .h { padding: 8px 12px; background: #eef7f3; font-size: 13px; font-weight: 600; }
+  .side img { width: 100%; display: block; }
+  .btn { display: block; width: 100%; text-align: center; background: linear-gradient(135deg, #0e7c5b, #12b886); color: #fff; border: none; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 700; text-decoration: none; }
+  .qrbox { text-align: center; }
+  .qrbox img { width: 170px; border-radius: 10px; background: #fff; padding: 6px; }
+  .note { font-size: 12px; color: #6b7f77; text-align: center; margin-top: 8px; }
+  .gauge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
+  .sev { font-size: 18px; font-weight: 800; }
+  .cmp { position: relative; border-radius: 12px; overflow: hidden; --split: 50%; user-select: none; }
+  .cmp .after { width: 100%; display: block; }
+  .cmp .cover { position: absolute; inset: 0; width: var(--split); overflow: hidden; }
+  .cmp .cover img { width: auto; max-width: none; height: 100%; }
+  .cmp input[type=range] { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .cmp .line { position: absolute; top: 0; bottom: 0; left: var(--split); width: 3px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.5); transform: translateX(-50%); pointer-events: none; }
+  .cmp .lb { position: absolute; top: 10px; padding: 3px 10px; border-radius: 8px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; pointer-events: none; }
+  .cmp .l { left: 10px; } .cmp .r { right: 10px; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="ic">🛣️</div>
+    <div>
+      <b style="font-size:18px">RoadSafe AI</b>
+      <small>Inspection Report #{{ row.id }} · {{ row.date }}</small>
+    </div>
+    <div style="margin-left:auto;text-align:right">{{ row.area }} 📍</div>
+  </div>
+
+  <div class="card">
+    <div class="k">Damage Summary</div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span class="pill {{ row.severity|lower }}">{{ row.severity }}</span>
+      <span class="pill {{ row.status|lower|replace(' ','') }}">{{ row.status }}</span>
+      <b style="font-size:17px;margin-left:auto">{{ row.damage_type|upper }}</b>
+    </div>
+    <div class="gauge" style="margin-top:14px">
+      <div class="it"><b>{{ row.score }}%</b>Damage Score</div>
+      <div class="it"><b>{{ (row.confidence * 100)|round|int }}%</b>AI Confidence</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="k">Inspection Details</div>
+    <div class="grid">
+      <div class="it"><b>📍 {{ row.area }}</b>Area</div>
+      <div class="it"><b>{{ "%.5f"|format(row.latitude or 0) }}, {{ "%.5f"|format(row.longitude or 0) }}</b>GPS (lat, lon)</div>
+      <div class="it"><b>{{ row.damage_type }}</b>Damage Type</div>
+      <div class="it"><b>{{ row.weather or "—" }}</b>Weather</div>
+      <div class="it"><b>{{ row.source }}</b>Detection Source</div>
+      <div class="it"><b>{{ row.notes or "—" }}</b>Notes</div>
+    </div>
+  </div>
+
+  {% if before_b64 %}
+  <div class="card">
+    <div class="k">Before / After - AI Overlay</div>
+    {% if after_b64 %}
+    <div class="cmp">
+      <img class="after" src="data:image/jpeg;base64,{{ after_b64 }}" alt="AI overlay">
+      <div class="cover"><img src="data:image/jpeg;base64,{{ before_b64 }}" alt="before"></div>
+      <input type="range" min="0" max="100" value="50" oninput="this.parentNode.style.setProperty('--split', this.value + '%')">
+      <div class="line"></div>
+      <span class="lb l">Before</span><span class="lb r">After</span>
+    </div>
+    <div class="note">← drag to compare · before (original) vs after (AI damage overlay)</div>
+    {% else %}
+    <div class="ba">
+      <div class="side"><div class="h">📷 Original</div><img src="data:image/jpeg;base64,{{ before_b64 }}" alt="before"></div>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="card" style="text-align:center">
+    <div class="k">Community confirmation</div>
+    <div style="font-size:15px;margin-bottom:8px">👁️ <b id="vc">{{ verified }}</b> citizen{{ '' if verified == 1 else 's' }} confirmed this damage</div>
+    <button class="btn" id="vbtn" type="button" style="background:linear-gradient(135deg,#1971c2,#4dabf7)">✅ I confirm this damage exists</button>
+    <div class="note" id="vnote"></div>
+  </div>
+
+  <div class="card qrbox">
+    <div class="k">Scan this QR to share / reopen this report</div>
+    <img src="data:image/png;base64,{{ qr_b64 }}" alt="QR code">
+    <div class="note">Scan with any camera · Mobile friendly</div>
+  </div>
+
+  <a class="btn" href="{{ pdf_url }}">📄 Download PDF Report</a>
+  <a class="btn" href="{{ request.host_url.rstrip('/') }}/print/{{ row.id }}" target="_blank">🖨 Print this report</a>
+  <a class="btn wa" href="https://wa.me/?text={{ ('RoadSafe AI inspection #' ~ row.id ~ ' (' ~ row.area ~ ', ' ~ row.severity ~ ') - ' ~ request.host_url ~ 'inspection/' ~ row.id)|urlencode }}">💬 Share on WhatsApp</a>
+  <button class="btn" id="dbtn" type="button" style="background:linear-gradient(135deg,#c92a2a,#ff8787)">⚠️ I think this report is wrong</button>
+  <a class="btn" href="{{ request.host_url.rstrip('/') }}/ledger" style="background:#495057">⛓️ Verify this on the Audit Ledger</a>
+  <p class="note" style="margin-top:10px">Generated by RoadSafe AI - Computer Vision Road Damage Detection, Tamil Nadu</p>
+  <script>
+    (function () {
+      var b = document.getElementById('vbtn');
+      var c = document.getElementById('vc');
+      var n = document.getElementById('vnote');
+      if (b) b.onclick = async function () {
+        b.disabled = true; b.textContent = '…';
+        try {
+          var r = await fetch('/api/inspections/{{ row.id }}/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+          var d = await r.json();
+          if (d.ok) { c.textContent = d.count; n.innerHTML = '✅ Thanks! Your confirmation helps prioritize this location.'; b.innerHTML = '✅ Confirmed - thank you!'; }
+          else { n.innerHTML = '⚠️ ' + (d.error || 'Could not verify'); b.innerHTML = '✅ I confirm this damage exists'; b.disabled = false; }
+        } catch (e) { n.innerHTML = '⚠️ Network error - try again.'; b.innerHTML = '✅ I confirm this damage exists'; b.disabled = false; }
+      };
+      var db = document.getElementById('dbtn');
+      var dn = document.getElementById('dnote') || (function () { var e = document.createElement('div'); e.id = 'dnote'; e.className = 'note'; db.parentNode.appendChild(e); return e; })();
+      if (db) db.onclick = async function () {
+        var reason = prompt('Describe what is wrong (at least 10 characters) or leave your phone number for follow-up:');
+        if (reason === null) return;
+        if (reason.trim().length < 10) { dn.innerHTML = '⚠️ Please give at least 10 characters so we can review it.'; return; }
+        db.disabled = true; db.textContent = '…';
+        try {
+          var r = await fetch('/api/disputes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inspection_id: {{ row.id }}, reason: reason }) });
+          var d = await r.json();
+          if (d.ok) { dn.innerHTML = '✅ Dispute filed. Our team will review this report - thank you.'; db.textContent = '⚠️ Dispute filed'; }
+          else { dn.innerHTML = '⚠️ ' + (d.error || 'Could not file'); db.textContent = '⚠️ I think this report is wrong'; db.disabled = false; }
+        } catch (e) { dn.innerHTML = '⚠️ Network error - try again.'; db.textContent = '⚠️ I think this report is wrong'; db.disabled = false; }
+      };
+    })();
+  </script>
+</body>
+</html>

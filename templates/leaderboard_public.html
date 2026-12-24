@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safest Wards Leaderboard - {{ org }}</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: #f2f7f5; color: #14251f; padding: 14px; padding-bottom: 40px; }
+  .bar { background: linear-gradient(135deg, #0e7c5b, #12b886); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
+  .bar .ic { width: 44px; height: 44px; background: rgba(255,255,255,.2); border-radius: 12px; display: grid; place-items: center; font-size: 22px; }
+  .bar small { opacity: .85; display: block; }
+  .card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(14,124,91,.08); }
+  .k { font-size: 12px; color: #6b7f77; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 8px; }
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; }
+  .safe { background: #d3f9d8; color: #2b8a3e; } .moderate { background: #fff3bf; color: #e67700; }
+  .severe { background: #ffd8a8; color: #d9480f; } .critical { background: #ffc9c9; color: #c92a2a; }
+  .rank { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg,#0e7c5b,#12b886); color: #fff; font-weight: 800; font-size: 15px; }
+  .rank.gold { background: linear-gradient(135deg,#f59f00,#ffd43b); }
+  .rank.silver { background: linear-gradient(135deg,#adb5bd,#dee2e6); }
+  .rank.bronze { background: linear-gradient(135deg,#cd7f32,#e0a96d); }
+  .ward-row { display: flex; align-items: center; gap: 14px; padding: 14px; background: #fff; border-radius: 14px; margin-bottom: 10px; box-shadow: 0 3px 10px rgba(14,124,91,.06); transition: transform .15s; }
+  .ward-row:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(14,124,91,.12); }
+  .ward-info { flex: 1; min-width: 0; }
+  .ward-name { font-size: 17px; font-weight: 700; color: #14251f; }
+  .ward-meta { display: flex; gap: 14px; margin-top: 4px; font-size: 13px; color: #6b7f77; flex-wrap: wrap; }
+  .ward-meta span { display: inline-flex; align-items: center; gap: 4px; }
+  .score-box { text-align: right; }
+  .score-val { font-size: 28px; font-weight: 800; color: #0e7c5b; }
+  .score-label { font-size: 11px; color: #6b7f77; text-transform: uppercase; letter-spacing: .5px; }
+  .pulse { animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .6; } }
+  .medal { font-size: 28px; margin-right: 8px; }
+  .footer { text-align: center; margin-top: 24px; font-size: 12px; color: #6b7f77; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="ic">🏆</div>
+    <div>
+      <b style="font-size:18px">Safest Wards Leaderboard</b>
+      <small>{{ org }} · This month</small>
+    </div>
+  </div>
+
+  <!-- Top 5 Podium -->
+  <div class="card" style="background: linear-gradient(135deg, #fefae0 0%, #fff 100%); border: 2px solid #f59f00;">
+    <div class="k" style="color: #8b7d00;">🥇 TOP 5 SAFEST WARDS THIS MONTH</div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px;">
+      {% for w in top5 %}
+      <div class="ward-row" style="flex-direction: column; align-items: center; text-align: center; padding: 16px; background: #fff; border: 2px solid
+           {% if w.rank == 1 %}#f59f00{% elif w.rank == 2 %}#adb5bd{% elif w.rank == 3 %}#cd7f32{% else %}#e8e8e8{% endif %};">
+        <div class="medal">
+          {% if w.rank == 1 %}🥇{% elif w.rank == 2 %}🥈{% elif w.rank == 3 %}🥉{% else %}{{ w.rank }}{% endif %}
+        </div>
+        <div class="ward-name" style="font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ w.area }}</div>
+        <div class="score-val" style="font-size: 22px;">{{ w.score }}</div>
+        <div class="score-label">SAFETY SCORE</div>
+        <div class="ward-meta" style="justify-content: center; margin-top: 8px;">
+          <span>📋 {{ w.total }}</span>
+          <span>✅ {{ w.repaired }}</span>
+          <span>🚨 {{ w.critical }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Full Leaderboard -->
+  <div class="card">
+    <div class="k">ALL WARDS RANKING</div>
+    {% for w in all_wards %}
+    <div class="ward-row">
+      <div class="rank {% if w.rank == 1 %}gold{% elif w.rank == 2 %}silver{% elif w.rank == 3 %}bronze{% endif %}">{{ w.rank }}</div>
+      <div class="ward-info">
+        <div class="ward-name">{{ w.area }}</div>
+        <div class="ward-meta">
+          <span>📋 {{ w.total }} reports</span>
+          <span>✅ {{ w.repaired }} repaired</span>
+          <span>🚨 {{ w.critical }} critical</span>
+          <span>📊 Avg score: {{ w.avg_score }}%</span>
+        </div>
+      </div>
+      <div class="score-box">
+        <div class="score-val {% if w.score >= 80 %}pulse{% endif %}">{{ w.score }}</div>
+        <div class="score-label">Safety Score</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="footer">
+    Safety Score = 100 − (Critical × 15) − (Unrepaired × 5) · Higher is safer · Updated daily
+    <br>{{ org }}
+  </div>
+</body>
+</html>

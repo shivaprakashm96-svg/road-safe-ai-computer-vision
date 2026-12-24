@@ -1,0 +1,13 @@
+{
+  "name": "RoadSafe AI - Road Damage Detection",
+  "short_name": "RoadSafe AI",
+  "description": "AI road damage detection & repair tracking for Tamil Nadu / Coimbatore",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eef7f3",
+  "theme_color": "#0e7c5b",
+  "icons": [
+    { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit Ledger - {{ org }}</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: #f2f6f4; padding: 24px; }
+  .card { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 14px;
+          border: 1px solid #dde9e4; box-shadow: 0 6px 20px rgba(14,124,91,.12); overflow: hidden; }
+  .hdr { background: linear-gradient(135deg, #0e7c5b, #12b886); color: #fff; padding: 18px 22px; }
+  .hdr h1 { font-size: 19px; }
+  .hdr p { font-size: 12.5px; opacity: .9; margin-top: 4px; }
+  .body { padding: 18px 22px; }
+  .stats { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  .stat { flex: 1; min-width: 130px; background: #eef7f3; border-radius: 10px; padding: 10px 14px; }
+  .stat b { font-size: 18px; color: #0e7c5b; display: block; }
+  .stat span { font-size: 11.5px; color: #666; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: #0e7c5b; color: #fff; text-align: left; padding: 8px 10px; font-size: 11.5px; }
+  td { padding: 7px 10px; border-bottom: 1px solid #e8eef0; vertical-align: top; }
+  tr:nth-child(even) td { background: #f7fbf9; }
+  .chain { font-family: Consolas, monospace; font-size: 10px; color: #555; word-break: break-all; }
+  .ok { color: #2b8a3e; font-weight: 700; }
+  .bad { color: #c92a2a; font-weight: 700; }
+  .mono { font-family: Consolas, monospace; }
+  .empty { color: #888; font-style: italic; padding: 14px 0; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="hdr">
+      <h1>⛓️ Audit Ledger - tamper-proof change log</h1>
+      <p>{{ org }} · every inspection event is hashed into a SHA-256 chain - alter a row and every hash after it breaks</p>
+    </div>
+    <div class="body">
+      <div class="stats">
+        <div class="stat"><b>{{ data.count }}</b><span>recorded blocks</span></div>
+        <div class="stat"><b>{{ 'PASS' if data.ok else 'FAIL' }}</b><span>chain integrity</span></div>
+        <div class="stat"><b class="mono" style="font-size:11px">GENESIS</b><span>chain root</span></div>
+      </div>
+      <table>
+        <tr><th>#</th><th>Inspection ID</th><th>Timestamp</th><th>Area / Severity</th><th>Status</th><th>Hash (prev → current)</th></tr>
+        {% for b in data.rows %}
+        <tr>
+          <td>{{ b.id }}</td>
+          <td class="mono">#{{ b.inspection_id }}</td>
+          <td>{{ b.ts }}</td>
+          <td>{{ b.area or '—' }} {% if b.severity %}<span class="pill">{{ b.severity }}</span>{% endif %}</td>
+          <td>{{ b.status or '—' }}</td>
+          <td class="chain">{{ b.prev_hash[:20] }}… → {{ b.row_hash[:20] }}…</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% if not data.rows %}
+        <div class="empty">No ledger blocks recorded yet - they appear as inspections are created.</div>
+      {% endif %}
+      <p style="margin-top:14px;font-size:11px;color:#888">
+        Verification: {{ 'PASS - every hash links correctly (latest 300 blocks)' if data.ok else 'FAIL - ledger hash chain has been tampered with' }} · the first block's prev-hash is the GENESIS root.
+      </p>
+    </div>
+  </div>
+</body>
+</html>

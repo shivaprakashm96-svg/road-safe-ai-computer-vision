@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repair Report #{{ row.id }} - {{ org }}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f8; color: #1c2b36; padding: 24px; }
+  .page { max-width: 820px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 34px 38px; box-shadow: 0 2px 14px rgba(0,0,0,.08); }
+  .head { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0e7c5b; padding-bottom: 14px; margin-bottom: 18px; }
+  .head b { font-size: 20px; color: #0e7c5b; }
+  .head small { display: block; color: #667; font-size: 12px; }
+  .tag { background: #eaf7f1; color: #0e7c5b; border: 1px solid #bfe3d2; padding: 6px 12px; border-radius: 20px; font-size: 12px; }
+  h1 { font-size: 17px; margin: 14px 0 4px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; font-size: 13.5px; margin: 10px 0 16px; }
+  .grid div { padding: 7px 0; border-bottom: 1px dotted #d8dee3; }
+  .grid b { color: #0e7c5b; }
+  .sev { display: inline-block; padding: 3px 10px; border-radius: 14px; font-weight: 700; font-size: 12px; color: #fff; }
+  .sev-Critical { background: #c92a2a; } .sev-Severe { background: #e8590c; }
+  .sev-Moderate { background: #f59f00; } .sev-Safe { background: #2b8a3e; }
+  .photos { display: flex; gap: 16px; margin: 10px 0 18px; flex-wrap: wrap; }
+  .photos .p { flex: 1 1 240px; border: 1px solid #e1e6ea; border-radius: 8px; overflow: hidden; }
+  .photos .p b { display: block; background: #f1f5f7; padding: 6px 10px; font-size: 12px; }
+  .photos img { width: 100%; display: block; max-height: 240px; object-fit: cover; }
+  .tl { list-style: none; font-size: 13px; margin: 8px 0 16px; }
+  .tl li { padding: 6px 0 6px 18px; border-left: 2px solid #bfe3d2; margin-left: 6px; position: relative; }
+  .tl li::before { content: ""; position: absolute; left: -6px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: #12b886; }
+  .tl small { color: #778; }
+  .foot { border-top: 1px solid #e1e6ea; margin-top: 20px; padding-top: 12px; font-size: 11.5px; color: #889; text-align: center; }
+  .bar { display: flex; justify-content: center; gap: 12px; margin-top: 18px; }
+  .bar button { padding: 10px 22px; border: 0; border-radius: 8px; font-size: 14px; cursor: pointer; background: #0e7c5b; color: #fff; }
+  .bar button.ghost { background: #eef2f5; color: #334; border: 1px solid #d8dee3; }
+  @media print { body { background: #fff; padding: 0; } .page { box-shadow: none; padding: 0; } .bar { display: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="head">
+    <div><b>RoadSafe AI</b><small>{{ org }}</small></div>
+    <span class="tag">Repair Report #{{ row.id }}</span>
+  </div>
+
+  <h1>Road Damage Inspection Summary</h1>
+  <div class="grid">
+    <div><b>Area / Street:</b> {{ row.area }}</div>
+    <div><b>Reported:</b> {{ row.date }}</div>
+    <div><b>Damage type:</b> {{ row.damage_type }}</div>
+    <div><b>Severity:</b> <span class="sev sev-{{ row.severity }}">{{ row.severity }}</span></div>
+    <div><b>AI score:</b> {{ row.score }}% confidence {{ row.confidence }}</div>
+    <div><b>Status:</b> {{ row.status }}{% if row.assigned_to %} → {{ row.assigned_to }}{% endif %}</div>
+    <div><b>Citizen confirmations:</b> {{ verified }}</div>
+    <div><b>Repair cost:</b> {% if row.repair_cost %}Rs.{{ "{:,.0f}".format(row.repair_cost) }}{% else %}—{% endif %}</div>
+    {% if row.repaired_date %}<div><b>Repaired on:</b> {{ row.repaired_date }}</div>{% endif %}
+    <div><b>Coordinates:</b> {{ "%.5f"|format(row.latitude) if row.latitude }}, {{ "%.5f"|format(row.longitude) if row.longitude }}</div>
+  </div>
+
+  {% if before_b64 or after_b64 %}
+  <h1>Photographic Evidence</h1>
+  <div class="photos">
+    {% if before_b64 %}<div class="p"><b>Before (detection)</b><img src="data:image/jpeg;base64,{{ before_b64 }}"></div>{% endif %}
+    {% if after_b64 %}<div class="p"><b>After (repair proof)</b><img src="data:image/jpeg;base64,{{ after_b64 }}"></div>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if row.notes %}<h1>Notes</h1><p style="font-size:13px;color:#445;margin-bottom:10px">{{ row.notes }}</p>{% endif %}
+
+  <h1>Timeline</h1>
+  <ul class="tl">
+    {% for e in timeline %}
+    <li>{{ e.event }} <small>· {{ e.ts }} {% if e.by != 'System' %}· by {{ e.by }}{% endif %}</small></li>
+    {% endfor %}
+  </ul>
+
+  <div class="foot">{{ org_footer }} · Generated {{ generated }} · Track: {{ host_url }}/track/{{ row.id }}</div>
+</div>
+
+<div class="bar">
+  <button onclick="window.print()">🖨 Print / Save as PDF</button>
+  <button class="ghost" onclick="history.back()">← Back</button>
+</div>
+</body>
+</html>

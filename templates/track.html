@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track Report - RoadSafe AI</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: #f2f7f5; color: #14251f; padding: 14px; padding-bottom: 40px; }
+  .bar { background: linear-gradient(135deg, #0e7c5b, #12b886); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
+  .bar .ic { width: 44px; height: 44px; background: rgba(255,255,255,.2); border-radius: 12px; display: grid; place-items: center; font-size: 22px; }
+  .bar small { opacity: .85; display: block; }
+  .card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(14,124,91,.08); }
+  .k { font-size: 12px; color: #6b7f77; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 8px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .it { background: #eef7f3; border-radius: 10px; padding: 10px; font-size: 13px; }
+  .it b { display: block; font-size: 15px; }
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; }
+  .safe { background: #d3f9d8; color: #2b8a3e; } .moderate { background: #fff3bf; color: #e67700; }
+  .severe { background: #ffd8a8; color: #d9480f; } .critical { background: #ffc9c9; color: #c92a2a; }
+  .open { background: #d0ebff; color: #1971c2; } .repaired { background: #d3f9d8; color: #2b8a3e; } .progress, .inprogress { background: #fff3bf; color: #e67700; } .assigned { background: #e5dbff; color: #6741d9; }
+  .tl { list-style: none; position: relative; padding-left: 24px; }
+  .tl::before { content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 2px; background: #cfe8de; }
+  .tl li { position: relative; padding: 0 0 18px 8px; font-size: 14px; }
+  .tl li::before { content: ""; position: absolute; left: -23px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: #12b886; border: 2px solid #fff; }
+  .tl small { color: #6b7f77; display: block; }
+  .tl .by { color: #0e7c5b; font-weight: 600; font-size: 12px; }
+  .btn { display: block; width: 100%; text-align: center; background: linear-gradient(135deg, #0e7c5b, #12b886); color: #fff; border: none; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 700; text-decoration: none; }
+  input[type=text] { width: 100%; padding: 13px; border: 2px solid #cfe8de; border-radius: 12px; font-size: 16px; margin-bottom: 10px; }
+  .stars { display: flex; gap: 6px; justify-content: center; font-size: 30px; }
+  .stars button { background: none; border: none; cursor: pointer; font-size: 30px; filter: grayscale(1); }
+  .stars button.on { filter: none; }
+  .note { font-size: 12px; color: #6b7f77; text-align: center; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="ic">🔎</div>
+    <div>
+      <b style="font-size:18px">{{ org }}</b>
+      <small>Public complaint tracker</small>
+    </div>
+  </div>
+
+  {% if not_found %}
+  <div class="card" style="text-align:center;padding:30px 16px">
+    <div style="font-size:40px">🤷</div>
+    <b>Report #{{ iid }} not found</b>
+    <p class="note">Double-check the report ID from your SMS/email receipt.</p>
+  </div>
+  {% endif %}
+
+  {% if not row %}
+  <div class="card">
+    <div class="k">Track your road damage report</div>
+    <form method="get" action="/track">
+      <input type="text" name="id" placeholder="Enter report ID (e.g. 42)" required autofocus>
+      <button class="btn" type="submit">Track Report</button>
+    </form>
+    <div class="note">Found in the SMS / email you received, or on the WhatsApp alert.</div>
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="k">Report #{{ row.id }} · {{ row.date }}</div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span class="pill {{ row.severity|lower }}">{{ row.severity }}</span>
+      <span class="pill {{ row.status|lower|replace(' ','') }}">{{ row.status }}</span>
+      <b style="font-size:17px;margin-left:auto">{{ row.damage_type|upper }}</b>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="k">Progress Timeline</div>
+    {% if timeline %}
+    <ul class="tl">
+      {% for e in timeline %}
+      <li>{{ e.event }} <small>{{ e.ts }}</small>{% if e.by %} <span class="by">{{ e.by }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="note">No updates yet — this report is pending review.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="k">Details</div>
+    <div class="grid">
+      <div class="it"><b>📍 {{ row.area }}</b>Area</div>
+      <div class="it"><b>{{ row.damage_type }}</b>Damage Type</div>
+      <div class="it"><b>{{ row.score }}%</b>Damage Score</div>
+      <div class="it"><b>{{ row.notes or "—" }}</b>Notes</div>
+      {% if row.assigned_to %}
+      <div class="it"><b>{{ row.assigned_to }}</b>Assigned Crew</div>
+      {% endif %}
+      {% if row.repaired_date %}
+      <div class="it"><b>{{ row.repaired_date }}</b>Repaired On</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card" style="text-align:center">
+    <div class="k">Is the damage really there? Help confirm it</div>
+    <div id="verify-area" style="font-size:15px;margin-bottom:8px">
+      <span style="font-size:22px">👁️</span>
+      <b id="verify-count">{{ verified }}</b> citizen{{ '' if verified == 1 else 's' }} confirmed this report
+    </div>
+    <button class="btn" id="verify-btn" type="button" style="background:linear-gradient(135deg,#1971c2,#4dabf7)">✅ I confirm this damage exists</button>
+    <div class="note" id="verify-note"></div>
+  </div>
+
+  <div class="card">
+    <div class="k">Get updates by email when this report changes</div>
+    <input type="text" id="sub-email" placeholder="Your email address" style="margin-bottom:6px">
+    <button class="btn" type="button" id="sub-btn">🔔 Subscribe to updates</button>
+    <div class="note" id="sub-note"></div>
+  </div>
+
+  {% if row.status == 'Repaired' %}
+  <div class="card">
+    <div class="k">Still not actually fixed? Raise priority</div>
+    <form method="post" action="/track/{{ row.id }}/reopen">
+      <button class="btn" type="submit" style="background:linear-gradient(135deg,#e8590c,#ff922b)">🔁 Reopen Report</button>
+    </form>
+    <div class="note">Use this if the damage is still there after a repair — the crew will return.</div>
+  </div>
+
+  <div class="card">
+    <div class="k">Was the repair satisfactory? (feedback helps us improve)</div>
+    {% if row.feedback_rating %}
+    <div class="note" style="font-size:16px">⭐ {{ row.feedback_rating }}/5
+      {% if row.feedback_note %}<br>"{{ row.feedback_note }}"{% endif %}</div>
+    <div class="note">Thank you for your feedback!</div>
+    {% else %}
+    <form method="post" action="/feedback/{{ row.id }}">
+      <div class="stars" id="stars"></div>
+      <input type="hidden" name="rating" id="rating" required>
+      <input type="text" name="note" placeholder="Optional note (e.g. 'great work')" style="margin-top:12px">
+      <button class="btn" type="submit" style="margin-top:4px">Submit Feedback</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="card" id="voice-card">
+    <div class="k">🎙️ Describe the problem by voice</div>
+    <p class="note" style="text-align:left;margin-bottom:10px">Record a short spoken note so the repair team hears exactly what's wrong.</p>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn" id="rec-btn" type="button" style="flex:1;margin:0;background:linear-gradient(135deg,#6741d9,#845ef7)">● Start Recording</button>
+      <button class="btn" id="play-btn" type="button" style="flex:1;margin:0;background:#1971c2;display:none">▶ Play</button>
+    </div>
+    <div class="note" id="rec-note" style="margin-top:10px"></div>
+  </div>
+
+  <a class="btn" href="{{ host_url }}/inspection/{{ row.id }}" style="margin-bottom:14px">View Full Report with Photos</a>
+  {% endif %}
+
+  <script>
+    var starsEl = document.getElementById('stars');
+    if (starsEl) {
+      for (var i = 1; i <= 5; i++) {
+        (function (n) {
+          var b = document.createElement('button');
+          b.textContent = '⭐';
+          b.type = 'button';
+          b.onclick = function () {
+            var all = starsEl.querySelectorAll('button');
+            for (var j = 0; j < all.length; j++) all[j].classList.toggle('on', j < n);
+            document.getElementById('rating').value = n;
+          };
+          starsEl.appendChild(b);
+        })(i);
+      }
+    }
+
+    (function () {
+      var iid = {{ row.id }};
+      var vBtn = document.getElementById('verify-btn');
+      var vNote = document.getElementById('verify-note');
+      var vCount = document.getElementById('verify-count');
+      if (vBtn) {
+        vBtn.onclick = async function () {
+          vBtn.disabled = true;
+          vBtn.textContent = '…';
+          try {
+            var r = await fetch('/api/inspections/' + iid + '/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+            var d = await r.json();
+            if (d.ok) {
+              vCount.textContent = d.count;
+              vNote.innerHTML = '✅ Thanks! Your confirmation helps the crew prioritize this location.';
+              vBtn.innerHTML = '✅ Confirmed - thank you!';
+              vBtn.disabled = true;
+            } else {
+              vNote.innerHTML = '⚠️ ' + (d.error || 'Could not verify');
+              vBtn.innerHTML = '✅ I confirm this damage exists';
+              vBtn.disabled = false;
+            }
+          } catch (e) {
+            vNote.innerHTML = '⚠️ Network error - try again.';
+            vBtn.innerHTML = '✅ I confirm this damage exists';
+            vBtn.disabled = false;
+          }
+        };
+      }
+      var sBtn = document.getElementById('sub-btn');
+      var sNote = document.getElementById('sub-note');
+      if (sBtn) {
+        sBtn.onclick = async function () {
+          var email = document.getElementById('sub-email').value.trim();
+          if (!email || email.indexOf('@') < 0) { sNote.innerHTML = '⚠️ Please enter a valid email.'; return; }
+          sBtn.disabled = true;
+          sBtn.textContent = '…';
+          try {
+            var r = await fetch('/api/track/' + iid + '/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email }) });
+            var d = await r.json();
+            if (d.ok) {
+              sNote.innerHTML = '✅ Subscribed! You will get email updates when the status of report #' + iid + ' changes.';
+              sBtn.innerHTML = '🔔 Subscribed - thank you!';
+            } else {
+              sNote.innerHTML = '⚠️ ' + (d.error || 'Could not subscribe');
+              sBtn.innerHTML = '🔔 Subscribe to updates';
+              sBtn.disabled = false;
+            }
+          } catch (e) {
+            sNote.innerHTML = '⚠️ Network error - try again.';
+            sBtn.innerHTML = '🔔 Subscribe to updates';
+            sBtn.disabled = false;
+          }
+        };
+      }
+    })();
+
+    (function () {
+      var recBtn = document.getElementById('rec-btn');
+      var playBtn = document.getElementById('play-btn');
+      var note = document.getElementById('rec-note');
+      if (!recBtn) return;
+      var iid = {{ row.id }};
+      var rec, chunks = [], url = null, mime = 'audio/webm';
+      recBtn.onclick = async function () {
+        if (rec && rec.state === 'recording') {
+          rec.stop();
+          return;
+        }
+        try {
+          var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          chunks = [];
+          var opts = { mimeType: 'audio/webm' };
+          try { rec = new MediaRecorder(stream, opts); } catch (e) { rec = new MediaRecorder(stream); }
+          rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+          rec.onstop = async function () {
+            stream.getTracks().forEach(function (t) { t.stop(); });
+            var blob = new Blob(chunks, { type: rec.mimeType || mime });
+            url = URL.createObjectURL(blob);
+            playBtn.style.display = 'block';
+            playBtn.onclick = function () { new Audio(url).play(); };
+            note.innerHTML = '⏫ Sending your voice note…';
+            var fd = new FormData();
+            fd.append('audio', blob, 'note.webm');
+            try {
+              var r = await fetch('/report/voice/' + iid, { method: 'POST', body: fd });
+              if (r.ok) { note.innerHTML = '✅ Voice note attached to report #' + iid; }
+              else { note.innerHTML = '⚠️ Could not send (max 3 MB).'; }
+            } catch (e) { note.innerHTML = '⚠️ Network error sending note.'; }
+          };
+          rec.start();
+          recBtn.textContent = '⏹ Stop Recording';
+          note.innerHTML = '🎙 Recording… speak now.';
+        } catch (e) {
+          note.innerHTML = '⚠️ Microphone not available on this device.';
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

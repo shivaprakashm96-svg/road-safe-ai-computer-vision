@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e7c5b">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+<link rel="icon" type="image/png" href="/static/icons/icon-192.png">
+<title>RoadSafe AI - Tamil Nadu Road Damage Detection</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛣️</text></svg>">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="view-login" class="login-wrap">
+  <div class="aurora">
+    <i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
+    <div class="grid-floor"></div>
+    <div id="particles"></div>
+  </div>
+
+  <div class="login-stage">
+    <div class="login-card" id="login-card">
+      <div class="glow-ring"></div>
+      <div class="logo">
+        <div class="icon"><i class="fa-solid fa-road"></i></div>
+        <div><b style="font-size:22px">RoadSafe <span style="color:var(--primary-2)">AI</span></b><br><small style="color:var(--muted)">Tamil Nadu · Mission Control</small></div>
+      </div>
+      <div class="log-tagline" data-i18n="loginTag">Sign in to scan, predict & fix road damage</div>
+
+      <div id="login-form">
+        <div class="role-btn">
+          <button class="active" data-role="admin" onclick="pickRole('admin')">
+            <i class="fa-solid fa-shield-halved"></i><b>Admin</b><small>Full access</small></button>
+          <button data-role="engineer" onclick="pickRole('engineer')">
+            <i class="fa-solid fa-hard-hat"></i><b>Engineer</b><small>Crew HQ</small></button>
+          <button data-role="public" onclick="pickRole('public')">
+            <i class="fa-solid fa-user"></i><b>Public</b><small>Citizen</small></button>
+        </div>
+
+        <div class="fld" id="f-user">
+          <i class="fa-solid fa-user"></i>
+          <input id="luser" placeholder=" " autocomplete="username">
+          <label>Username</label>
+        </div>
+        <div class="fld" id="f-pass">
+          <i class="fa-solid fa-lock"></i>
+          <input id="lpass" type="password" placeholder=" " autocomplete="current-password">
+          <label>Password</label>
+          <button class="eye" type="button" onclick="togglePw()"><i class="fa-solid fa-eye"></i></button>
+        </div>
+        <div class="pw-meter hidden" id="pw-meter"><i></i><i></i><i></i><i></i><span id="pw-txt"></span></div>
+
+        <div class="fld hidden" id="f-key">
+          <i class="fa-solid fa-key"></i>
+          <input id="lkey" type="password" placeholder=" " autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" name="admin_access_key">
+          <label>Admin Access Key</label>
+        </div>
+
+        <div style="text-align:right;margin:-4px 0 10px">
+          <a href="#" onclick="showForgot();return false" data-i18n="forgot" style="font-size:12px;color:var(--primary-2);text-decoration:none">Forgot password?</a>
+        </div>
+        {% if google_client_id %}
+        <div style="margin:2px 0 12px">
+          <div style="display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;margin-bottom:8px">
+            <span style="flex:1;height:1px;background:var(--border)"></span>or<span style="flex:1;height:1px;background:var(--border)"></span>
+          </div>
+          <div id="g_id_onload" data-client_id="{{ google_client_id }}" data-callback="handleCredentialResponse"></div>
+          <div class="g_id_signin" data-type="standard" data-size="large" data-width="100%" data-logo_alignment="left"></div>
+        </div>
+        {% endif %}
+
+        <button class="logbtn primary" id="logbtn" onclick="doLogin()">
+          <span class="lb-txt"><i class="fa-solid fa-right-to-bracket"></i> <span data-i18n="login">Login</span></span>
+          <span class="lb-load"><i class="fa-solid fa-route fa-spin"></i> Verifying credentials…</span>
+          <span class="lb-done"><i class="fa-solid fa-check"></i> Access granted</span>
+        </button>
+        <div id="login-err" class="hidden"></div>
+
+        <!-- Inline admin OTP (hidden - 2FA disabled) -->
+        <div id="otp-bar" class="otp-bar hidden">
+          <div class="otp-head">
+            <i class="fa-solid fa-shield-halved"></i>
+            <div><b>Two-Factor Auth</b><br><small>6-digit code sent to your email after Login</small></div>
+          </div>
+          <div class="otp-boxes" id="otp-boxes">
+            <input maxlength="1"><input maxlength="1"><input maxlength="1"><input maxlength="1"><input maxlength="1"><input maxlength="1">
+          </div>
+          <div id="otp-err" style="font-size:12px;color:var(--danger);margin:6px 0;min-height:16px"></div>
+          <button class="logbtn primary" onclick="submitOtp()"><i class="fa-solid fa-circle-check"></i> Verify &amp; Open Site</button>
+          <button class="logbtn ghost" type="button" onclick="resendOtp()"><i class="fa-solid fa-rotate-right"></i> Resend code</button>
+        </div>
+      </div>
+
+      <p class="demo" data-i18n="demoCreds">Demo → Admin: kowshika · Engineer: eng · Public: pub (pw = same name + "123")</p>
+      <p class="links"><a href="#" onclick="showRegister()" data-i18n="register">Create public account</a> · <a href="/report/new" target="_blank">Report road damage</a> · <a href="/public/stats" target="_blank">Public data</a></p>
+    </div>
+
+    <div class="login-visual">
+      <div class="scope-wrap robot-wrap">
+        <div class="robot-hud"><b>SPLINE·BOT</b><span class="robot-status">tracking…</span></div>
+        <div class="robot" id="robot">
+          <div class="robot-antenna">
+            <span class="robot-antenna-tip"></span>
+            <span class="robot-antenna-rod"></span>
+          </div>
+          <div class="robot-head">
+            <div class="robot-ear left"></div>
+            <div class="robot-face">
+              <div class="robot-eye left"><span class="pupil"></span></div>
+              <div class="robot-eye right"><span class="pupil"></span></div>
+              <div class="robot-mouth">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <div class="robot-ear right"></div>
+          </div>
+          <div class="robot-neck"></div>
+          <div class="robot-body">
+            <div class="robot-chest">
+              <i class="fa-solid fa-microchip"></i>
+            </div>
+            <div class="robot-button"><span></span><span></span></div>
+            <div class="robot-arm left"><div class="robot-hand"></div></div>
+            <div class="robot-arm right"><div class="robot-hand"></div></div>
+          </div>
+        </div>
+        <div class="robot-note">Move your cursor — the bot follows you</div>
+      </div>
+      <div class="vis-cta">
+        <span>Don’t have an account?</span>
+        <button class="logbtn ghost" onclick="showRegister()"><i class="fa-solid fa-user-plus"></i> Join as Citizen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="view-app" class="app hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="logo" onclick="go('dashboard')">
+      <div class="icon"><i class="fa-solid fa-road"></i></div>
+      <div><b>RoadSafe AI</b><small>Tamil Nadu · Coimbatore</small></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot">AI Computer Vision · OpenStreetMap<br>© 2026 RoadSafe AI</div>
+  </aside>
+  <button class="btn primary mob-open hidden" id="mob-open" onclick="toggleSidebar()" style="position:fixed;top:12px;left:12px;z-index:85;padding:10px 13px"><i class="fa-solid fa-bars"></i></button>
+
+  <div class="main">
+    <div class="topbar">
+      <h1 id="page-title">Dashboard</h1>
+      <button class="tbtn" onclick="toggleVoice()" title="Voice commands"><i class="fa-solid fa-microphone"></i> <span id="voice-state" data-i18n="voice">Voice</span></button>
+      <button class="tbtn lang-toggle" onclick="toggleLang()" id="lang-btn">தமிழ்</button>
+      <button class="tbtn" onclick="toggleTheme()" title="Theme"><i class="fa-solid fa-moon" id="theme-ico"></i></button>
+      <button class="tbtn bell" onclick="showAlerts()"><i class="fa-solid fa-bell"></i><span class="dot" id="bell-dot"></span></button>
+      <button class="tbtn" onclick="doLogout()" title="Logout"><i class="fa-solid fa-right-from-bracket"></i> <span id="user-chip"></span></button>
+    </div>
+    <div id="voice-hint" class="hidden" style="text-align:center;background:var(--card-2);border-radius:12px;padding:10px;margin-bottom:12px;font-size:13px;border:1px dashed var(--primary-2)"><i class="fa-solid fa-microphone-lines" style="color:var(--danger)"></i> <span id="voice-hint-text">Listening...</span></div>
+
+    <!-- DASHBOARD -->
+    <section id="view-dashboard" class="view"></section>
+
+    <!-- MAP -->
+    <section id="view-map" class="view">
+      <div class="card mb">
+        <div class="map-search">
+          <div class="suggest">
+            <input id="map-search" placeholder="🔍 Search street / area in Tamil Nadu, e.g. Avinashi Road, RS Puram..." oninput="onSearch(this.value)">
+            <div class="suggest-list hidden" id="suggest-list"></div>
+          </div>
+          <button class="btn accent" onclick="locateMe()"><i class="fa-solid fa-location-crosshairs"></i> <span data-i18n="myLoc">My Location</span></button>
+          <button class="btn secondary" onclick="flyCoimbatore()"><i class="fa-solid fa-city"></i> Coimbatore</button>
+          <button class="btn secondary" onclick="mapPdf()"><i class="fa-solid fa-file-pdf"></i> Map PDF</button>
+        </div>
+        <div id="map"></div>
+        <div class="heat-chips" id="heat-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+        <div class="legend">
+          <span><i style="background:#2b8a3e"></i>Safe</span>
+          <span><i style="background:#f59f00"></i>Moderate</span>
+          <span><i style="background:#e8590c"></i>Severe</span>
+          <span><i style="background:#c92a2a"></i>Critical</span>
+          <span><i style="background:#339af0"></i>District</span>
+          <span id="map-info">Click a marker for details</span>
+        </div>
+      </div>
+      <div class="card" id="area-detail"></div>
+      <div class="card mb" style="margin-top:12px">
+        <div class="k"><i class="fa-solid fa-route"></i> Safest Route Planner</div>
+        <div style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Plan a route through the lowest-damage areas (AI ranking of Tamil Nadu damage scores). Waypoints draw on the map in green.</div>
+        <div class="grid2" style="gap:8px">
+          <label class="fld"><span>From</span><select class="sel" id="route-from" style="width:100%"></select></label>
+          <label class="fld"><span>To</span><select class="sel" id="route-to" style="width:100%"></select></label>
+        </div>
+        <div class="cam-controls" style="margin-top:8px">
+          <button class="btn accent" onclick="planRoute()"><i class="fa-solid fa-shield-halved"></i> Plan Safest Route</button>
+          <button class="btn secondary" onclick="clearRoute()"><i class="fa-solid fa-broom"></i> Clear</button>
+        </div>
+        <div id="route-out" style="font-size:12.5px;margin-top:8px"></div>
+      </div>
+      <div class="card" id="zone-card" style="margin-top:12px">
+        <div class="k"><i class="fa-solid fa-draw-polygon"></i> GIS Zone Drawing <span class="pill progress" style="font-size:10px">admin</span></div>
+        <div style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Draw work / patrol zones on the map (click 3+ points, then <b>Finish</b>). Zones are saved and shown to the crew.</div>
+        <div class="cam-controls">
+          <button class="btn primary" onclick="startZoneDraw()"><i class="fa-solid fa-pen-ruler"></i> Draw Zone</button>
+          <button class="btn secondary" onclick="finishZoneDraw()"><i class="fa-solid fa-check"></i> Finish & Save</button>
+          <button class="btn danger" onclick="cancelZoneDraw()"><i class="fa-solid fa-xmark"></i> Cancel</button>
+        </div>
+        <div id="zones-list" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <!-- LIVE CAMERA -->
+    <section id="view-camera" class="view">
+      <div class="cards2">
+        <div class="card">
+          <div class="video-box">
+            <video id="video" autoplay playsinline muted></video>
+            <canvas id="canvas" class="hidden"></canvas>
+          </div>
+          <div class="cam-controls">
+            <button class="btn primary" id="btn-start" onclick="startCam()"><i class="fa-solid fa-video"></i> <span data-i18n="startCam">Start Camera</span></button>
+            <button class="btn accent" id="btn-snap" onclick="snap()"><i class="fa-solid fa-camera"></i> <span data-i18n="capture">Capture & Detect</span></button>
+            <button class="btn secondary" id="btn-stop" onclick="stopCam()"><i class="fa-solid fa-stop"></i></button>
+            <button class="btn secondary" onclick="uploadImage()"><i class="fa-solid fa-image"></i> <span data-i18n="upload">Upload Image</span></button>
+            <input type="file" id="file-input" accept="image/*" class="hidden">
+            <button class="btn secondary" onclick="document.getElementById('video-input').click()"><i class="fa-solid fa-film"></i> <span>Video</span></button>
+            <input type="file" id="video-input" accept="video/*" class="hidden">
+          </div>
+          <div class="cam-controls" style="margin-top:8px">
+            <button class="btn accent" id="btn-patrol" onclick="togglePatrol()"><i class="fa-solid fa-rocket"></i> Auto Patrol</button>
+            <select class="sel" id="patrol-int" style="padding:6px 8px;font-size:12px">
+              <option value="10">every 10s</option>
+              <option value="15">every 15s</option>
+              <option value="30">every 30s</option>
+              <option value="60">every 1 min</option>
+            </select>
+          </div>
+          <div class="cam-controls" style="margin-top:8px">
+            <button class="btn secondary" onclick="enhanceShot()"><i class="fa-solid fa-moon"></i> Night-Vision Enhance</button>
+            <input type="file" id="enhance-input" accept="image/*" class="hidden">
+            <button class="btn secondary" onclick="document.getElementById('patrol-report').click()"><i class="fa-solid fa-clipboard-list"></i> Patrol Report</button>
+            <a id="patrol-report" class="hidden" download></a>
+          </div>
+          <div id="enhance-out" style="margin-top:8px"></div>
+          <div id="patrol-status" style="font-size:12px;color:var(--muted);margin-top:6px;min-height:16px"></div>
+          <div id="offline-msg" style="font-size:12.5px;color:var(--muted);margin-top:2px"></div>
+          <label class="fld"><span data-i18n="area">Area / Street</span></label>
+          <select class="sel" id="cam-area" style="width:100%"></select>
+          <label class="fld"><span data-i18n="notes">Notes (optional)</span></label>
+          <input class="inp" id="cam-notes" style="width:100%" placeholder="e.g. Near bus stop, heavy traffic">
+        </div>
+        <div>
+          <div class="card" id="ipcam-box">
+            <div class="k"><i class="fa-solid fa-tower-broadcast"></i> IP / RTSP Camera (CCTV)</div>
+            <div style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Watch a network camera feed and detect road damage live. URL formats: <code>rtsp://user:pass@ip:554/stream</code> or <code>http://ip/video</code>.</div>
+            <div style="display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap">
+              <input class="inp" id="ipcam-ip" style="flex:1;min-width:200px" placeholder="Camera IP or URL (e.g. 192.168.1.100 or rtsp://10.0.0.5:554/stream)">
+              <button class="btn primary" onclick="connectIp()"><i class="fa-solid fa-plug"></i> <span>Connect</span></button>
+            </div>
+            <p id="ipcam-msg-ip" style="font-size:12px;margin:0 0 10px"></p>
+            <div id="ipcam-live" style="text-align:center;min-height:130px;background:#0d1419;border-radius:12px;color:var(--muted);font-size:13px;display:grid;place-items:center">
+              <div><i class="fa-solid fa-video-slash" style="font-size:26px;display:block;margin-bottom:6px"></i>No live feed.<br>Admin can configure the camera below.</div>
+            </div>
+            <div id="ipcam-settings" class="hidden" style="margin-top:12px;border-top:1px dashed var(--border);padding-top:12px">
+              <div class="grid2" style="gap:8px">
+                <input class="inp" id="ipcam-url" placeholder="RTSP / HTTP camera URL">
+                <input class="inp" id="ipcam-name" placeholder="Camera name (e.g. Avinashi Rd CCTV)">
+              </div>
+              <label style="font-size:13px;display:flex;align-items:center;gap:6px;margin:8px 0"><input type="checkbox" id="ipcam-active"> Camera is running (grab frames)</label>
+              <div class="cam-controls" style="margin-top:6px">
+                <button class="btn primary" onclick="saveIpcam()"><i class="fa-solid fa-floppy-disk"></i> Save Camera</button>
+                <p id="ipcam-msg" style="font-size:12px;margin-top:6px"></p>
+              </div>
+            </div>
+          </div>
+          <div class="card result-panel" id="cam-result">
+            <div style="text-align:center;color:var(--muted)"><i class="fa-solid fa-camera" style="font-size:40px"></i><p style="margin-top:8px" data-i18n="startHint">Start the camera or upload a road photo to run AI detection</p></div>
+            <div id="cam-ba" class="hidden" style="margin-top:16px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DRONE -->
+    <section id="view-drone" class="view">
+      <div class="cards2">
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+            <div class="ico b"><i class="fa-solid fa-helicopter"></i></div>
+            <div><b>Coimbatore Drone Survey</b><br><small style="color:var(--muted)" data-i18n="droneSub">Aerial road scan of Coimbatore zone (simulated feed)</small></div>
+          </div>
+          <label class="fld">Zone / Street</label>
+          <select class="sel" id="drone-area" style="width:100%"></select>
+          <label class="fld">Scan pattern</label>
+          <select class="sel" id="drone-pattern" style="width:100%">
+            <option value="grid">Grid scan (block by block)</option>
+            <option value="corridor">Corridor scan (main roads)</option>
+            <option value="hotspot">Hotspot scan (critical areas)</option>
+          </select>
+          <div class="cam-controls">
+            <button class="btn primary" onclick="startDrone()"><i class="fa-solid fa-play"></i> Start Drone Scan</button>
+            <button class="btn danger" onclick="stopDrone()"><i class="fa-solid fa-square"></i> Land</button>
+          </div>
+          <div class="card" style="margin-top:10px">
+            <div style="display:flex;justify-content:space-between;font-size:13px">
+              <span>🛩️ Altitude: <b id="drone-alt">120 m</b></span>
+              <span>📡 GPS: <b id="drone-gps">11.0168, 76.9558</b></span>
+            </div>
+            <div class="range-bar"><i id="drone-prog" style="width:0%;background:var(--grad)"></i></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px"><span id="drone-zone">Gandhipuram</span><span id="drone-log">Ready</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="card" id="drone-result" style="text-align:center;color:var(--muted)">
+            <i class="fa-solid fa-helicopter" style="font-size:42px"></i>
+            <p style="margin-top:8px" data-i18n="droneHint">Drone feed will appear here. Coimbatore drone access granted for survey mode.</p>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <div class="section-t" style="margin:0 0 10px"><i class="fa-solid fa-robot"></i> AI Repair Recommendation</div>
+            <div id="repair-reco" style="font-size:13.5px;line-height:1.6;color:var(--muted)">Run a scan to get an AI repair recommendation for this zone.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="view-history" class="view">
+      <div class="card mb">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <input class="inp" id="hist-area" placeholder="Filter by area" style="flex:1;min-width:180px" oninput="liveSearchHistory()">
+          <select class="sel" id="hist-status" onchange="liveSearchHistory()">
+            <option value="">All status</option>
+            <option>Open</option><option>Assigned</option><option>In Progress</option><option>Repaired</option>
+          </select>
+          <input class="inp" id="hist-q" placeholder="🔎 Search ID / type / crew…" style="flex:1;min-width:180px" oninput="liveSearchHistory()">
+          <span id="phone-track-ctl" style="display:flex;gap:10px;flex:1;min-width:280px"><input class="inp" id="phone-q" placeholder="📱 Track by citizen phone…" style="flex:1;min-width:160px" onkeydown="if(event.key==='Enter')trackByPhone()"><button class="btn secondary" onclick="trackByPhone()"><i class="fa-solid fa-magnifying-glass"></i> Track</button></span>
+          <button class="btn primary" onclick="loadHistory()"><i class="fa-solid fa-filter"></i> Filter</button>
+          <button class="btn accent" onclick="exportHistory()"><i class="fa-solid fa-download"></i> Excel</button>
+          ${state.user.role !== "public" ? `<button class="btn secondary" id="board-toggle" onclick="toggleBoard()"><i class="fa-solid fa-square-kanban"></i> Board</button>` : ""}
+        </div>
+      </div>
+      <div id="history-chipbar" class="chipbar"></div>
+      <div class="card" id="hist-table-card">
+        <div class="tbl-wrap"><table id="hist-table">
+          <thead><tr><th class="sortable" data-k="id" onclick="sortHistory('id')">ID ⇅</th><th class="sortable" data-k="date" onclick="sortHistory('date')">Date ⇅</th><th>Tier Area</th><th class="sortable" data-k="damage_type" onclick="sortHistory('damage_type')">Type ⇅</th><th>Severity</th><th class="sortable" data-k="score" onclick="sortHistory('score')">Score ⇅</th><th>Confidence</th><th class="sortable" data-k="status" onclick="sortHistory('status')">Status ⇅</th><th class="sortable" data-k="assigned_to" onclick="sortHistory('assigned_to')">Assigned To ⇅</th><th></th></tr></thead>
+          <tbody id="hist-body"><tr><td colspan="10" class="empty"><span class="spin"></span></td></tr></tbody>
+        </table></div>
+      </div>
+      <div id="board-view" style="display:none">
+        <div class="cards3" id="board-cols"></div>
+      </div>
+      <div id="phone-results" class="hidden" style="margin-bottom:14px"></div>
+      <div class="card" style="margin-top:14px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+          <div class="ico g"><i class="fa-solid fa-chart-line"></i></div>
+          <div><b>Road Health Trend</b><br><small style="color:var(--muted)">Damage score history for a road + 6-month AI prediction</small></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <select class="sel" id="trend-area" style="flex:1;min-width:200px"></select>
+          <button class="btn primary" onclick="loadTrend()"><i class="fa-solid fa-chart-line"></i> Show Trend</button>
+        </div>
+        <div class="chart-box" style="margin-top:14px"><canvas id="trend-chart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section id="view-reports" class="view">
+      <div class="card mb">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div style="flex:1;min-width:220px">
+            <label class="fld">Area (select or type)</label>
+            <input class="inp" id="rep-area" list="rep-list" style="width:100%" placeholder="All Areas">
+            <datalist id="rep-list"></datalist>
+          </div>
+          <button class="btn primary" onclick="genReport('pdf')"><i class="fa-solid fa-file-pdf"></i> PDF Report</button>
+          <button class="btn secondary" onclick="genReport('csv')"><i class="fa-solid fa-file-csv"></i> CSV</button>
+          <button class="btn accent" onclick="genReport('excel')"><i class="fa-solid fa-file-excel"></i> Excel</button>
+          <button class="btn secondary" onclick="genGeo('geojson')"><i class="fa-solid fa-map-location-dot"></i> GeoJSON</button>
+          <button class="btn secondary" onclick="genGeo('kml')"><i class="fa-solid fa-earth-asia"></i> KML</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:10px"><i class="fa-solid fa-qrcode"></i> Every inspection has its own QR code (History → open report → scan). GeoJSON works in QGIS & GitHub maps; KML opens in Google Earth.</p>
+      </div>
+      <div class="card" id="rep-preview">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+          <div class="ico g"><i class="fa-solid fa-chart-simple"></i></div>
+          <div><b>Report Preview</b><br><small style="color:var(--muted)">Summary of records that will be exported</small></div>
+        </div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Area</th><th>Total</th><th>Potholes</th><th>Cracks</th><th>Critical</th><th>Safe %</th></tr></thead>
+          <tbody id="rep-body"><tr><td colspan="6" class="empty">Loading summary...</td></tr></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- REPORT DETAIL -->
+    <section id="view-report" class="view">
+      <div class="cards2">
+        <div class="card" id="rep-detail-left"></div>
+        <div class="card" id="rep-detail-right"></div>
+      </div>
+    </section>
+
+    <!-- GALLERY -->
+    <section id="view-gallery" class="view">
+      <div class="card mb">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <b style="flex:1;min-width:160px"><i class="fa-solid fa-images"></i> Detection Photo Wall</b>
+          <input class="inp" id="gal-area" placeholder="Filter by area" style="flex:1;min-width:180px">
+          <select class="sel" id="gal-sev" style="min-width:140px">
+            <option value="">All severities</option>
+            <option>Safe</option><option>Moderate</option><option>Severe</option><option>Critical</option>
+          </select>
+          <button class="btn primary" onclick="loadGallery()"><i class="fa-solid fa-filter"></i> Show Wall</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:10px"><i class="fa-solid fa-circle-info"></i> Photos auto-captured by the AI during camera, drone and citizen inspections. Click any photo to select it in the side panel, or open the full public report.</p>
+      </div>
+      <div class="cards2">
+        <div class="card" style="min-width:0">
+          <div class="gal-grid" id="gal-grid" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr))"><div class="empty"><span class="spin"></span></div></div>
+        </div>
+        <div class="card" id="gal-side" style="align-self:start;min-width:260px">
+          <div class="k"><i class="fa-solid fa-sliders"></i> Photo Panel</div>
+          <div style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Click a photo on the left — update its image or delete it from here.</div>
+          <div id="gal-side-body"><div class="empty">Select a photo…</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DISTRICT OVERSIGHT -->
+    <section id="view-districts" class="view">
+      <div class="cards2">
+        <div class="card">
+          <div class="k"><i class="fa-solid fa-building-shield"></i> District Oversight - Tamil Nadu</div>
+          <div style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Open damage, at-risk roads and repair spend per district. Click a row to jump to the interactive map.</div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>District</th><th>Total</th><th>Open</th><th>At Risk</th><th>Avg Score</th><th>Repair Rate</th><th>Spend (₹)</th></tr></thead>
+            <tbody id="dist-body"><tr><td colspan="7" class="empty"><span class="spin"></span></td></tr></tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <div class="k">District Risk Map</div>
+          <div id="dist-map" style="height:420px;border-radius:12px;overflow:hidden"></div>
+          <div class="legend" style="margin-top:8px">
+            <span><i style="background:#2b8a3e"></i>Low</span>
+            <span><i style="background:#f59f00"></i>Moderate</span>
+            <span><i style="background:#c92a2a"></i>High risk</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREDICTION -->
+    <section id="view-predict" class="view">
+      <div class="cards2">
+        <div class="card">
+          <label class="fld">Select area to predict deterioration</label>
+          <div style="display:flex;gap:10px">
+            <select class="sel" id="pred-area" style="flex:1"></select>
+            <button class="btn primary" onclick="loadPrediction()"><i class="fa-solid fa-chart-line"></i> Predict</button>
+          </div>
+          <div class="chart-box" style="margin-top:16px"><canvas id="pred-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-t" style="margin-top:0"><i class="fa-solid fa-brain"></i> AI Deterioration Forecast</div>
+          <div id="pred-verdict" style="font-size:13.5px;line-height:1.7;color:var(--muted)">Pick an area to see when it reaches critical condition.</div>
+          <div class="grid2" style="margin-top:14px">
+            <div class="card" style="box-shadow:none;background:var(--card-2)"><div class="k">Today's Score</div><div class="v" id="pred-today">—</div></div>
+            <div class="card" style="box-shadow:none;background:var(--card-2)"><div class="k">Months to Critical</div><div class="v" id="pred-months">—</div></div>
+            <div class="card" style="box-shadow:none;background:var(--card-2)"><div class="k">Score in 6 months</div><div class="v" id="pred-6m">—</div></div>
+            <div class="card" style="box-shadow:none;background:var(--card-2)"><div class="k">Repair Urgency</div><div class="v" id="pred-urgency" style="font-size:16px">—</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- bottom mobile nav -->
+<nav class="mobnav hidden" id="mobnav"></nav>
+
+<!-- footer -->
+<footer id="site-footer" class="hidden" style="padding:18px 22px 90px;text-align:center;font-size:12.5px;color:var(--muted);border-top:1px solid var(--border);margin-top:10px">
+  <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:8px">
+    <a href="/public/stats" style="color:var(--primary-2)">Public road data</a>
+    <a href="/report/new" style="color:var(--primary-2)">Report road damage</a>
+    <a href="/about" style="color:var(--primary-2)">About</a>
+    <a href="/terms" style="color:var(--primary-2)">Terms</a>
+    <a href="/privacy" style="color:var(--primary-2)">Privacy</a>
+  </div>
+  © 2026 RoadSafe AI · Automated road damage monitoring · Tamil Nadu
+</footer>
+
+<!-- ================= FORGOT PASSWORD ================= -->
+<div id="forgot-modal" class="modal hidden">
+  <div class="modal-card" style="max-width:380px;padding:26px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <b style="font-size:16px">Reset your password</b>
+      <button style="background:none;border:0;font-size:18px;cursor:pointer" onclick="closeForgot()">✕</button>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Enter the email on your account and we'll send you a one-time reset link (valid 2 hours).</p>
+    <div class="fld">
+      <i class="fa-solid fa-envelope"></i>
+      <input id="forgot-email" type="email" placeholder=" " autocomplete="email" onkeydown="if(event.key==='Enter')sendForgot()">
+      <label>Account email</label>
+    </div>
+    <div id="forgot-msg" style="font-size:12.5px;min-height:18px;margin-bottom:8px"></div>
+    <button class="logbtn primary" id="forgot-btn" onclick="sendForgot()"><i class="fa-solid fa-paper-plane"></i> Send reset link</button>
+  </div>
+</div>
+
+<!-- ================= CHATBOT ================= -->
+<button class="chat-fab" onclick="toggleChat()"><i class="fa-solid fa-comment-dots"></i></button>
+<div class="chat-box" id="chat-box">
+  <div class="chat-h">
+    <i class="fa-solid fa-robot"></i>
+    <b>RoadSafe Assistant</b>
+    <button onclick="toggleChat()"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="chat-body" id="chat-body"></div>
+  <div class="chat-f">
+    <input id="chat-in" placeholder="Ask in English or Tamil..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button onclick="toggleVoiceChat()" title="Voice"><i class="fa-solid fa-microphone"></i></button>
+    <button onclick="sendChat()"><i class="fa-solid fa-paper-plane"></i></button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% if google_client_id %}<script src="https://accounts.google.com/gsi/client" async defer></script>{% endif %}
+<script src="/static/js/i18n.js"></script>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/dashboard.js"></script>
+<script src="/static/js/weather.js"></script>
+<script src="/static/js/map.js"></script>
+<script src="/static/js/camera.js"></script>
+<script src="/static/js/history.js"></script>
+<script src="/static/js/reports.js"></script>
+<script src="/static/js/predict.js"></script>
+<script src="/static/js/extra.js"></script>
+</body>
+</html>

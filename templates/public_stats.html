@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public Road Data - {{ org }}</title>
+  <style>
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: #f2f7f5; color: #14251f;
+           margin: 0; padding: 24px 16px 48px; }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    h1 { color: #0e7c5b; }
+    .sub { color: #5f7d72; margin-top: -8px; font-size: 14px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 20px 0; }
+    .card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 3px 12px rgba(0,0,0,.06); }
+    .card .v { font-size: 28px; font-weight: 800; }
+    .card .k { font-size: 12.5px; color: #5f7d72; }
+    .bars { background: #fff; border-radius: 14px; padding: 18px; box-shadow: 0 3px 12px rgba(0,0,0,.06); margin-bottom: 16px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 13.5px; }
+    .bar-row .lbl { width: 110px; font-weight: 600; }
+    .bar { flex: 1; height: 14px; background: #e9ecef; border-radius: 8px; overflow: hidden; }
+    .bar i { display: block; height: 100%; border-radius: 8px; }
+    .bar-row .n { width: 44px; text-align: right; color: #5f7d72; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden;
+            box-shadow: 0 3px 12px rgba(0,0,0,.06); font-size: 13.5px; }
+    th { background: #0e7c5b; color: #fff; text-align: left; padding: 10px 12px; }
+    td { padding: 9px 12px; border-bottom: 1px solid #eef2f0; }
+    tr:nth-child(even) td { background: #f8fbfa; }
+    .pill { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .safe { background: #d3f9d8; color: #2b8a3e; } .moderate { background: #fff3bf; color: #e67700; }
+    .severe { background: #ffd8a8; color: #d9480f; } .critical { background: #ffc9c9; color: #c92a2a; }
+    .foot { margin-top: 24px; font-size: 13px; color: #5f7d72; display: flex; gap: 16px; flex-wrap: wrap; }
+    a { color: #0e7c5b; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🚧 Public Road Condition Data</h1>
+    <p class="sub">{{ org }} · Automated AI road monitoring · Transparency dashboard</p>
+
+    <div class="cards">
+      <div class="card"><div class="v">{{ total }}</div><div class="k">Total inspections</div></div>
+      <div class="card"><div class="v">{{ by_sev.get("Critical", 0) }}</div><div class="k">Critical issues</div></div>
+      <div class="card"><div class="v">{{ by_sev.get("Safe", 0) }}</div><div class="k">Safe inspections</div></div>
+      <div class="card"><div class="v">{{ by_type.get("pothole", 0) }}</div><div class="k">Potholes found</div></div>
+      <div class="card"><div class="v">{{ by_type.get("crack", 0) }}</div><div class="k">Cracks found</div></div>
+    </div>
+
+    <div class="bars">
+      <b>Severity distribution</b>
+      {% set max_sev = [by_sev.values()|max, 1]|max %}
+      {% for sev, n in by_sev.items() %}
+      <div class="bar-row">
+        <span class="lbl">{{ sev }}</span>
+        <div class="bar"><i style="width:{{ (n / max_sev * 100)|round|int }}%;background:{{ {'Safe':'#2b8a3e','Moderate':'#f59f00','Severe':'#e8590c','Critical':'#c92a2a'}[sev] }}"></i></div>
+        <span class="n">{{ n }}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="bars">
+      <b>Areas with most critical damage</b>
+      <table style="box-shadow:none">
+        <tr><th>Area</th><th>Inspections</th><th>Critical</th><th>Avg score</th></tr>
+        {% for a in top_areas %}
+        <tr><td>{{ a.area }}</td><td>{{ a.count }}</td><td>{{ a.critical }}</td><td>{{ a.avg }}%</td></tr>
+        {% else %}
+        <tr><td colspan="4" style="text-align:center;color:#5f7d72">No data yet</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+
+    <div class="bars">
+      <b>Recent inspections</b>
+      <table style="box-shadow:none">
+        <tr><th>ID</th><th>Date</th><th>Area</th><th>Type</th><th>Severity</th><th>Score</th><th>Status</th></tr>
+        {% for r in recent %}
+        <tr>
+          <td>#{{ r.id }}</td><td>{{ r.date }}</td><td>{{ r.area }}</td><td>{{ r.damage_type }}</td>
+          <td><span class="pill {{ r.severity|lower }}">{{ r.severity }}</span></td>
+          <td>{{ r.score }}%</td><td>{{ r.status }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;color:#5f7d72">No inspections yet</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+
+    <div class="foot">
+      <a href="/">Open the app</a>
+      <a href="/report/new">Report road damage</a>
+      <a href="/terms">Terms</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/about">About</a>
+    </div>
+  </div>
+</body>
+</html>
