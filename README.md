@@ -1,6 +1,6 @@
 # RoadSafe AI using Computer Vision
 
-II year college capstone project. It uses computer vision to detect potholes on Tamil Nadu roads.
+Second-year B.Sc. Data Science capstone project. RoadSafe AI is a local Flask web application that uses classical OpenCV image processing to flag potential potholes and other road-surface damage. A trained deep-learning detector is future work.
 
 ## Run locally
 

@@ -1,8 +1,8 @@
 # RoadSafe AI — AI-Powered Road Damage Detection & Maintenance System for Tamil Nadu
 
-**Final Year Capstone Project Report**
+**Second-Year Capstone Project Report**
 
-*Submitted in partial fulfilment of the requirements for the degree of Bachelor of Technology (Computer Science / Information Technology)*
+*B.Sc. Data Science | Sri Krishna Arts and Science College, Coimbatore*
 
 ---
 
